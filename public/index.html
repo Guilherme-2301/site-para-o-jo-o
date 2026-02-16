@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loja de Miniaturas</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f4f4;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    input, button {
+      padding: 8px;
+      margin: 5px 0;
+      width: 100%;
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    .pedido {
+      border: 1px solid #ddd;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      background: #fafafa;
+    }
+
+    #buscaCliente {
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>Cadastro de Pedido</h1>
+
+  <label>Nome:</label>
+  <input id="nome" type="text">
+
+  <label>CPF:</label>
+  <input id="cpf" type="text">
+
+  <label>Telefone:</label>
+  <input id="telefone" type="text">
+
+  <label>Modelo da Miniatura:</label>
+  <input id="modelo" type="text">
+
+  <label>Cor:</label>
+  <input id="cor" type="text">
+
+  <label>Numeração:</label>
+  <input id="numeracao" type="text">
+
+  <label>Valor Inicial:</label>
+  <input id="valor" type="number" step="0.01">
+
+  <label>Notas:</label>
+  <input id="notas" type="text">
+
+  <button onclick="cadastrar()">Cadastrar Pedido</button>
+
+  <hr>
+
+  <h2>Pedidos Cadastrados</h2>
+
+  <button onclick="mostrarClientes()">VER LISTA DE CLIENTES</button>
+
+  <input 
+    type="text" 
+    id="buscaCliente" 
+    placeholder="Buscar por nome..."
+    onkeyup="filtrarClientes()"
+  >
+
+  <div id="lista"></div>
+
+</div>
+
+<script>
+
+let todosPedidos = [];
+
+/* ==============================
+   CADASTRAR
+============================== */
+async function cadastrar() {
+
+  const nome = document.getElementById('nome').value;
+  const cpf = document.getElementById('cpf').value;
+  const telefone = document.getElementById('telefone').value;
+  const modelo_miniatura = document.getElementById('modelo').value;
+  const cor = document.getElementById('cor').value;
+  const numeracao = document.getElementById('numeracao').value;
+  const valor_inicial = document.getElementById('valor').value;
+  const notas = document.getElementById('notas').value;
+
+  try {
+    const response = await fetch('/cadastrar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nome,
+        cpf,
+        telefone,
+        modelo_miniatura,
+        cor,
+        numeracao,
+        valor_inicial,
+        notas
+      })
+    });
+
+    const result = await response.json();
+
+    if (result.sucesso) {
+      alert('Pedido cadastrado com sucesso!');
+      limparCampos();
+      mostrarClientes();
+    } else {
+      alert('Erro ao cadastrar.');
+    }
+
+  } catch (error) {
+    alert('Erro de conexão com o servidor.');
+  }
+}
+
+/* ==============================
+   MOSTRAR CLIENTES
+============================== */
+async function mostrarClientes() {
+
+  const lista = document.getElementById('lista');
+
+  try {
+    const response = await fetch('/listar');
+
+    if (!response.ok) {
+      lista.innerHTML = '<p style="color:red">Erro ao carregar lista.</p>';
+      return;
+    }
+
+    todosPedidos = await response.json();
+    renderizarLista(todosPedidos);
+
+  } catch (error) {
+    lista.innerHTML = '<p style="color:red">Erro de conexão.</p>';
+  }
+}
+
+/* ==============================
+   RENDERIZAR
+============================== */
+function renderizarLista(pedidos) {
+
+  const lista = document.getElementById('lista');
+  lista.innerHTML = '';
+
+  if (pedidos.length === 0) {
+    lista.innerHTML = '<p>Nenhum pedido encontrado.</p>';
+    return;
+  }
+
+  pedidos.forEach(p => {
+
+    const div = document.createElement('div');
+    div.className = 'pedido';
+
+    div.innerHTML = `
+      <b>ID:</b> ${p.id}<br>
+      <b>Nome:</b> ${p.nome}<br>
+      <b>Telefone:</b> ${p.telefone}<br>
+      <b>Modelo:</b> ${p.modelo_miniatura}<br>
+      <b>Cor:</b> ${p.cor}<br>
+      <b>Numeração:</b> ${p.numeracao}<br>
+      <b>Valor:</b> R$ ${p.valor_inicial}<br>
+      <b>Notas:</b> ${p.notas}
+    `;
+
+    lista.appendChild(div);
+  });
+}
+
+/* ==============================
+   FILTRAR
+============================== */
+function filtrarClientes() {
+
+  const termo = document.getElementById('buscaCliente').value.toLowerCase();
+
+  const filtrados = todosPedidos.filter(p =>
+    p.nome.toLowerCase().includes(termo)
+  );
+
+  renderizarLista(filtrados);
+}
+
+/* ==============================
+   LIMPAR CAMPOS
+============================== */
+function limparCampos() {
+  document.getElementById('nome').value = '';
+  document.getElementById('cpf').value = '';
+  document.getElementById('telefone').value = '';
+  document.getElementById('modelo').value = '';
+  document.getElementById('cor').value = '';
+  document.getElementById('numeracao').value = '';
+  document.getElementById('valor').value = '';
+  document.getElementById('notas').value = '';
+}
+
+</script>
+
+</body>
+</html>
